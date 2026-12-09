@@ -8,15 +8,15 @@ The settings are the result of iterative testing on this particular machine, not
 
 ## Hardware and software
 
-| Component | Configuration |
-| --- | --- |
-| CPU | AMD Ryzen 9 7900X, 12 cores / 24 threads |
-| System memory | 64 GB DDR5-6000 |
-| GPU | AMD Radeon RX 6600, 8 GB VRAM (Navi 23) |
-| GPU backend | Vulkan, Mesa RADV |
-| OS / runtime | Arch Linux, Podman, systemd user service |
-| Inference | llama.cpp, managed by llama-swap |
-| Client | Codex CLI via the OpenAI-compatible Responses API |
+| Component     | Configuration                                     |
+| ------------- | ------------------------------------------------- |
+| CPU           | AMD Ryzen 9 7900X, 12 cores / 24 threads          |
+| System memory | 64 GB DDR5-6000                                   |
+| GPU           | AMD Radeon RX 6600, 8 GB VRAM (Navi 23)           |
+| GPU backend   | Vulkan, Mesa RADV                                 |
+| OS / runtime  | Arch Linux, Podman, systemd user service          |
+| Inference     | llama.cpp, managed by llama-swap                  |
+| Client        | Codex CLI via the OpenAI-compatible Responses API |
 
 The main benchmark series used llama.cpp revision `ea72294`, compiled with GNU 16.2.1. Earlier comparisons used `b1b770d`. The CPU startup logs confirm AVX2, AVX-512, AVX-512 VNNI/BF16 and OpenMP support. The original crash investigation identified Mesa 26.3.1 in the container.
 
@@ -24,15 +24,15 @@ The RX 6600 cannot hold either model entirely in VRAM. Both are mixture-of-exper
 
 ## Model profiles
 
-| | Smaller model | Larger model |
-| --- | --- | --- |
-| Model | Qwen3.6-35B-A3B | Qwen3.8-Flash-Next-125B-A6B |
-| Main GGUF | UD-Q4_K_XL | GSQ-RCO-Q2_0 |
-| Main GGUF size | 20.81 GiB | 61.85 GiB |
-| MTP draft | Q4_0 | Q4_K_M |
-| Native context | 262,144 tokens | 262,144 tokens |
-| Attention | Hybrid recurrent / full attention | Hybrid recurrent / indexed sparse attention |
-| Intended role | Fast interactive coding | More demanding or extended coding tasks |
+|                | Smaller model                     | Larger model                                |
+| -------------- | --------------------------------- | ------------------------------------------- |
+| Model          | Qwen3.6-35B-A3B                   | Qwen3.8-Flash-Next-125B-A6B                 |
+| Main GGUF      | UD-Q4_K_XL                        | GSQ-RCO-Q2_0                                |
+| Main GGUF size | 20.81 GiB                         | 61.85 GiB                                   |
+| MTP draft      | Q4_0                              | Q4_K_M                                      |
+| Native context | 262,144 tokens                    | 262,144 tokens                              |
+| Attention      | Hybrid recurrent / full attention | Hybrid recurrent / indexed sparse attention |
+| Intended role  | Fast interactive coding           | More demanding or extended coding tasks     |
 
 The larger model's nominal size is taken from its filename/model label; the GGUF loader reports a different total parameter count. The profile selection is based on resource use and observed inference behavior, not a controlled coding-quality evaluation.
 
@@ -46,20 +46,20 @@ For local-only use, bind the exposed API to loopback (or restrict access with a 
 
 ## Shared llama.cpp settings
 
-| Setting | Rationale |
-| --- | --- |
-| `--device Vulkan0` | Use the RX 6600 through RADV. |
-| `--parallel 1` | Optimize for a single coding session rather than concurrent users. |
-| `--threads 12 --threads-batch 12` | Use the 12 physical cores as a starting point for memory-heavy MoE inference. |
-| `--ctx-size 0` | Use the context length advertised by the model rather than hardcoding a shared limit. |
-| `--batch-size 2048` | Allow larger logical prompt batches for efficient bulk prefill. |
-| `--flash-attn auto` | Use supported Flash Attention kernels; quantized V cache requires it in the tested build. |
-| `--cache-type-k q8_0 --cache-type-v q8_0` | Reduce KV memory while retaining relatively conservative cache precision. |
-| `--gpu-layers auto --fit on` | Let the fitter choose GPU weight placement based on available memory. |
-| `--fit-target 512` | Aim to leave 512 MiB of VRAM free. This is a fitting target, not a hard runtime reservation. |
-| `--split-mode layer` | Use layer-based placement on the selected GPU. |
-| `--no-op-offload` | Disable opportunistic operation offloading to improve CPU/GPU graph placement. |
-| `--log-verbosity 4` | Retain timing, placement and cache diagnostics while tuning. |
+| Setting                                   | Rationale                                                                                    |
+| ----------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `--device Vulkan0`                        | Use the RX 6600 through RADV.                                                                |
+| `--parallel 1`                            | Optimize for a single coding session rather than concurrent users.                           |
+| `--threads 12 --threads-batch 12`         | Use the 12 physical cores as a starting point for memory-heavy MoE inference.                |
+| `--ctx-size 0`                            | Use the context length advertised by the model rather than hardcoding a shared limit.        |
+| `--batch-size 2048`                       | Allow larger logical prompt batches for efficient bulk prefill.                              |
+| `--flash-attn auto`                       | Use supported Flash Attention kernels; quantized V cache requires it in the tested build.    |
+| `--cache-type-k q8_0 --cache-type-v q8_0` | Reduce KV memory while retaining relatively conservative cache precision.                    |
+| `--gpu-layers auto --fit on`              | Let the fitter choose GPU weight placement based on available memory.                        |
+| `--fit-target 512`                        | Aim to leave 512 MiB of VRAM free. This is a fitting target, not a hard runtime reservation. |
+| `--split-mode layer`                      | Use layer-based placement on the selected GPU.                                               |
+| `--no-op-offload`                         | Disable opportunistic operation offloading to improve CPU/GPU graph placement.               |
+| `--log-verbosity 4`                       | Retain timing, placement and cache diagnostics while tuning.                                 |
 
 ### Native context and cache allocation
 
@@ -99,11 +99,11 @@ MTP proposes tokens for verification by the main model, reducing the number of e
 The larger-model tests below explain why the maximum draft length is two rather than one or three. These were real Codex requests, not fixed-output microbenchmarks.
 
 | Draft length | First prefill (tok/s) | Aggregate generation (tok/s) | Draft acceptance |
-| --- | ---: | ---: | ---: |
-| Disabled | 109.49 | 13.40 | — |
-| 1 | 79.90 | 16.68 | 89.23% |
-| 2 | 79.10 | 19.26 | 81.64% |
-| 3 | 79.04 | 17.71 | 61.64% |
+| ------------ | --------------------: | ---------------------------: | ---------------: |
+| Disabled     |                109.49 |                        13.40 |                — |
+| 1            |                 79.90 |                        16.68 |           89.23% |
+| 2            |                 79.10 |                        19.26 |           81.64% |
+| 3            |                 79.04 |                        17.71 |           61.64% |
 
 Without MTP, more main-model tensors and caches fit in VRAM, making prefill faster but generation slower. Draft length three incurred extra speculative work that did not pay off in the measured session. Two provides a useful balance, particularly for longer generated responses. The best choice remains workload-dependent.
 
@@ -112,9 +112,9 @@ Without MTP, more main-model tensors and caches fit in VRAM, making prefill fast
 `--spec-draft-n-ubatch 128` reduces the draft's physical microbatch independently of the main model. This saved substantial GPU compute memory without requiring a smaller logical batch or context window:
 
 | Draft GPU compute buffer | ubatch 512 | ubatch 128 |
-| --- | ---: | ---: |
-| 35B profile | 298.02 MiB | 74.50 MiB |
-| 125B profile | 649.72 MiB | 200.59 MiB |
+| ------------------------ | ---------: | ---------: |
+| 35B profile              | 298.02 MiB |  74.50 MiB |
+| 125B profile             | 649.72 MiB | 200.59 MiB |
 
 A draft microbatch of 64 was also tested on the larger model. It saved only another 18.17 MiB and did not increase the fitted layer count, so 128 was retained.
 
@@ -122,14 +122,14 @@ A draft microbatch of 64 was also tested on the larger model. It saved only anot
 
 `--spec-draft-cpu-moe` moves the draft's expert weights into system memory while leaving eligible dense operations on the GPU. It is particularly valuable for the larger draft model.
 
-| Large-model MTP configuration | Main fitted layers* | Main GPU weights | First prefill (tok/s) |
-| --- | ---: | ---: | ---: |
-| Default draft placement, ubatch 512 | 17/49 | 2,060.68 MiB | 79.10 |
-| CPU draft experts only | 29/49 | 2,751.00 MiB | 88.85 |
-| Draft ubatch 128 only | 21/49 | 2,293.78 MiB | 82.88 |
-| CPU draft experts + ubatch 128 | 33/49 | 2,971.83 MiB | 93.20 |
+| Large-model MTP configuration       | Main fitted layers* | Main GPU weights | First prefill (tok/s) |
+| ----------------------------------- | ------------------: | ---------------: | --------------------: |
+| Default draft placement, ubatch 512 |               17/49 |     2,060.68 MiB |                 79.10 |
+| CPU draft experts only              |               29/49 |     2,751.00 MiB |                 88.85 |
+| Draft ubatch 128 only               |               21/49 |     2,293.78 MiB |                 82.88 |
+| CPU draft experts + ubatch 128      |               33/49 |     2,971.83 MiB |                 93.20 |
 
-*Fitted layers include layers with some expert tensors still on the CPU; this is not the number of fully GPU-resident layers.*
+_Fitted layers include layers with some expert tensors still on the CPU; this is not the number of fully GPU-resident layers._
 
 Together these changes save approximately 2.15 GiB in major draft GPU allocations, allowing more main-model weights and attention caches onto the GPU. This is the preferred tested large-model profile.
 
@@ -137,14 +137,14 @@ On the smaller model, CPU draft experts save 432 MiB of draft weight VRAM, but s
 
 ## Model-specific settings
 
-| Setting | 35B tested performance profile | 125B preferred tested profile |
-| --- | --- | --- |
-| Main microbatch | `--ubatch-size 512` | `--ubatch-size 512` |
-| Draft CPU experts | Enabled in failed long run; experimental | Enabled |
-| RAM prompt cache | `--cache-ram 8192` | `--cache-ram 0` |
-| Weight loading | `--load-mode none` | `--load-mode mmap` |
-| Lazy loading | `--lazy-mode off` | `--lazy-mode auto` |
-| Reasoning | `--reasoning-budget 512` | `--reasoning-effort low` |
+| Setting           | 35B tested performance profile           | 125B preferred tested profile |
+| ----------------- | ---------------------------------------- | ----------------------------- |
+| Main microbatch   | `--ubatch-size 512`                      | `--ubatch-size 512`           |
+| Draft CPU experts | Enabled in failed long run; experimental | Enabled                       |
+| RAM prompt cache  | `--cache-ram 8192`                       | `--cache-ram 0`               |
+| Weight loading    | `--load-mode none`                       | `--load-mode mmap`            |
+| Lazy loading      | `--lazy-mode off`                        | `--lazy-mode auto`            |
+| Reasoning         | `--reasoning-budget 512`                 | `--reasoning-effort low`      |
 
 ### Loading and RAM cache
 
@@ -160,16 +160,16 @@ The reasoning settings are intended to avoid excessive reasoning latency. The 35
 
 Local Codex sessions on 25–26 November 2026 were used to test realistic prompt reuse, tool loops and long-context behavior. The numbers below exclude initial auxiliary requests, incomplete requests and retries after the crash. Throughput is weighted by evaluated/generated tokens and time, not an arithmetic mean of per-request speeds. Generation uses the timing convention in the logs (generated count minus one per completed request). These workloads differ in prompt length, outputs and MTP acceptance, so comparisons are indicative rather than controlled A/B results.
 
-| Long-run metric | 35B | 125B |
-| --- | ---: | ---: |
-| Completed main requests | 51 | 98 |
-| Newly evaluated prompt tokens | 51,117 | 47,082 |
-| Reported generated tokens | 17,835 | 21,026 |
-| Weighted prefill (tok/s) | 214.55 | 77.68 |
-| Weighted generation (tok/s) | 26.76 | 20.25 |
-| MTP acceptance | 85.07% | 88.37% |
-| Last completed occupied context | 68,917 | 67,142 |
-| Outcome | Next prefill crashed | Session completed |
+| Long-run metric                 |                  35B |              125B |
+| ------------------------------- | -------------------: | ----------------: |
+| Completed main requests         |                   51 |                98 |
+| Newly evaluated prompt tokens   |               51,117 |            47,082 |
+| Reported generated tokens       |               17,835 |            21,026 |
+| Weighted prefill (tok/s)        |               214.55 |             77.68 |
+| Weighted generation (tok/s)     |                26.76 |             20.25 |
+| MTP acceptance                  |               85.07% |            88.37% |
+| Last completed occupied context |               68,917 |            67,142 |
+| Outcome                         | Next prefill crashed | Session completed |
 
 The 35B is substantially faster on short prompts (around 360 tok/s prefill and 30–37 tok/s generation in short tests). However, full-attention prefill slows with occupied context, and the long run had an unusually severe slowdown before crashing. The larger model sustained around 20 tok/s decoding throughout its long run. Approximately 98.9% of submitted prompt tokens were reused in that session, avoiding repeated full-context evaluation.
 
